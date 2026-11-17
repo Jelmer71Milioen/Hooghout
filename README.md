@@ -129,6 +129,6 @@ Gedistribueerd onder de MIT-licentie. Zie `LICENSE` voor meer informatie.
 
 ## 📬 Contact
 
-Jouw Naam – [@jouw_handle](https://twitter.com/jouw_handle) – email@voorbeeld.nl
+Jelmer – [@jouw_handle](https://twitter.com/jouw_handle) – jelmerkwisthout@fiorettileerling.nl
 
-Projectlink: [https://github.com/gebruikersnaam/projectnaam](https://github.com/gebruikersnaam/projectnaam)
+Projectlink: [https://github.com/Jelmer71Milioen/Hooghout](https://github.com/gebruikersnaam/projectnaam)
