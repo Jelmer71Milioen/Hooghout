@@ -130,6 +130,7 @@ Gedistribueerd onder de MIT-licentie. Zie `LICENSE` voor meer informatie.
 ## 📬 Contact
 
 Jelmer Kwisthout – Github gebruikersnaam: Jelmer71Milioen – Email: jelmerkwisthout@fiorettileerling.nl
+
 Devin Hoogkamer - Github gebruikersnaam: devinhoogkamer - Email: devinhoogkamer@fiorettileerling.nl
 
 Projectlink: [https://github.com/Jelmer71Milioen/Hooghout](https://github.com/gebruikersnaam/projectnaam)
