@@ -1,6 +1,6 @@
-# Projectnaam
+# Hooghout
 
-Een korte en krachtige beschrijving van wat jouw project doet en welk probleem het oplost.
+Supel snel en makkelijk je pokemon op je pokemonkaart afvinken.
 
 ![GitHub repo size](https://img.shields.io/github/repo-size/gebruikersnaam/projectnaam)
 ![GitHub license](https://img.shields.io/github/license/gebruikersnaam/projectnaam)
@@ -25,6 +25,7 @@ Een korte en krachtige beschrijving van wat jouw project doet en welk probleem h
 
 ## 📖 Over het project
 
+Wij hebben dit 
 Geef hier een uitgebreidere uitleg over het project. Waarom heb je dit gebouwd? Voor wie is het bedoeld? Voeg eventueel een screenshot of GIF toe om het project visueel te maken:
 
 ```markdown
