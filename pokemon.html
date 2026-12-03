@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="nl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokémon Afvinker — National Pokédex Pack Tracker</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        pokedex: {
+                            red: '#EF4444',
+                            darkRed: '#B91C1C',
+                            gold: '#F59E0B',
+                            emerald: '#10B981',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Silhouet / Zwart-wit filter voor ongepackte Pokémon */
+        .unpacked-grayscale img.pokemon-sprite {
+            filter: grayscale(100%) opacity(0.55);
+            transition: filter 0.25s ease, transform 0.25s ease;
+        }
+        .unpacked-grayscale:hover img.pokemon-sprite {
+            filter: grayscale(35%) opacity(0.88);
+        }
+
+        .packed-card {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.95); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+
+        .animate-pop {
+            animation: popIn 0.25s ease-out;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+    <!-- Bovenste Sticky Header & Pokédex Balk -->
+    <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+        <!-- Pokédex Rode Accentlijn bovenaan -->
+        <div class="h-1.5 w-full bg-gradient-to-r from-red-600 via-red-500 to-amber-500"></div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <!-- Bovenste rij: Logo, Titel & Actieknoppen -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <!-- Pokéball SVG Icoon -->
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-red-500 to-red-700 p-0.5 shadow-md flex items-center justify-center shrink-0">
+                        <svg viewBox="0 0 100 100" class="w-full h-full">
+                            <path d="M 5 50 A 45 45 0 0 1 95 50 Z" fill="#ef4444"/>
+                            <path d="M 5 50 A 45 45 0 0 0 95 50 Z" fill="#ffffff"/>
+                            <rect x="4" y="46" width="92" height="8" fill="#1e293b"/>
+                            <circle cx="50" cy="50" r="16" fill="#1e293b"/>
+                            <circle cx="50" cy="50" r="10" fill="#ffffff"/>
+                            <circle cx="50" cy="50" r="5" fill="#cbd5e1"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight flex items-center gap-2">
+                            <span>Pokémon Afvinker</span>
+                            <span class="hidden sm:inline-block text-xs font-semibold px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
+                                #0001 – #1025
+                            </span>
+                        </h1>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">National Pokédex Pack &amp; Verzamel Tracker</p>
+                    </div>
+                </div>
+
+                <!-- Rechts: Instellingen, Backup & Thema -->
+                <div class="flex items-center gap-2">
+                    <!-- Zwart-wit schakelaar voor ongepackte Pokémon -->
+                    <button id="toggleGrayscaleBtn" type="button" title="Zwart-wit weergave voor nog niet gepackte Pokémon"
+                        class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                        <span class="hidden md:inline" id="grayscaleLabel">Silhouet: Aan</span>
+                    </button>
+
+                    <!-- Backup / Beheer knop -->
+                    <button id="openManageModalBtn" type="button" title="Exporteren, importeren of resetten"
+                        class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                        <span class="hidden sm:inline">Backup / Beheer</span>
+                    </button>
+
+                    <!-- Dark/Light mode toggle -->
+                    <button id="themeToggleBtn" type="button" title="Wissel tussen donker en licht thema"
+                        class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+                        <svg id="sunIcon" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                        <svg id="moonIcon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Voortgangsbalk Sectie -->
+            <div class="mt-3 pt-2.5 border-t border-slate-200/80 dark:border-slate-800/80">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm mb-1.5">
+                    <div class="flex items-center gap-2 font-semibold">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span id="overallProgressText">0 / 1025 gepackt — 0.0%</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <span id="autoSaveBadge" title="Al je vinkjes, filters en instellingen worden direct lokaal in je browser opgeslagen"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 transition-all duration-200">
+                            <svg class="w-3.5 h-3.5 text-emerald-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span id="autoSaveText">Automatisch opgeslagen</span>
+                        </span>
+                        <div id="genProgressText" class="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                            Selectie: 0 / 1025 gepackt
+                        </div>
+                    </div>
+                </div>
+                <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div id="overallProgressBar" class="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hoofdcontainer -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- Zoek- en Filterpaneel -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 dark:border-slate-800 mb-6 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <!-- Zoekbalk op Naam & Nummer -->
+                <div class="md:col-span-6 relative">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </div>
+                    <input type="text" id="searchInput" autocomplete="off"
+                        placeholder="Zoek op naam (bijv. Pikachu, Char) of nummer (bijv. 25, #0151)..."
+                        class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition placeholder-slate-400">
+                    <!-- Snelle wis-knop (X) -->
+                    <button id="clearSearchBtn" type="button" title="Zoekopdracht wissen"
+                        class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Generatie Selectie -->
+                <div class="md:col-span-3">
+                    <select id="generationSelect"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 transition cursor-pointer">
+                        <option value="all">Alle generaties (#0001–#1025)</option>
+                        <option value="1">Gen 1 — Kanto (#0001–#0151)</option>
+                        <option value="2">Gen 2 — Johto (#0152–#0251)</option>
+                        <option value="3">Gen 3 — Hoenn (#0252–#0386)</option>
+                        <option value="4">Gen 4 — Sinnoh (#0387–#0493)</option>
+                        <option value="5">Gen 5 — Unova (#0494–#0649)</option>
+                        <option value="6">Gen 6 — Kalos (#0650–#0721)</option>
+                        <option value="7">Gen 7 — Alola (#0722–#0809)</option>
+                        <option value="8">Gen 8 — Galar/Hisui (#0810–#0905)</option>
+                        <option value="9">Gen 9 — Paldea (#0906–#1025)</option>
+                    </select>
+                </div>
+
+                <!-- Sortering -->
+                <div class="md:col-span-3">
+                    <select id="sortSelect"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 transition cursor-pointer">
+                        <option value="id-asc">Nummer: Laag → Hoog (#0001)</option>
+                        <option value="id-desc">Nummer: Hoog → Laag (#1025)</option>
+                        <option value="name-asc">Naam: A → Z</option>
+                        <option value="name-desc">Naam: Z → A</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Status Filter Knoppen & Resultatenteller -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl" role="group">
+                    <button type="button" data-status="all"
+                        class="status-filter-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm">
+                        Alle (<span id="countAll">1025</span>)
+                    </button>
+                    <button type="button" data-status="packed"
+                        class="status-filter-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+                        Gepackt (<span id="countPacked">0</span>)
+                    </button>
+                    <button type="button" data-status="unpacked"
+                        class="status-filter-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+                        Nog nodig (<span id="countUnpacked">1025</span>)
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+                    <span class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300">
+                        💡 Klik op een kaart voor info • Klik op het vinkje om af te vinken
+                    </span>
+                    <span id="showingCountText">Toont 1025 Pokémon</span>
+                    <button id="checkVisibleBtn" type="button"
+                        class="text-emerald-600 dark:text-emerald-400 hover:underline font-medium">
+                        Alles in filter afvinken
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Laadindicator -->
+        <div id="loadingState" class="flex flex-col items-center justify-center py-20 text-center">
+            <div class="w-14 h-14 border-4 border-red-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+            <h2 class="text-lg font-bold">Pokédex gegevens ophalen...</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mt-1">
+                Alle 1025 Pokémon worden geladen en lokaal opgeslagen zodat de app voortaan razendsnel opstart.
+            </p>
+        </div>
+
+        <!-- Foutmelding bij offline/API-probleem -->
+        <div id="errorState" class="hidden bg-red-500/10 border border-red-500/30 rounded-2xl p-8 text-center my-8">
+            <h2 class="text-lg font-bold text-red-600 dark:text-red-400 mb-2">Kon de Pokémon-lijst niet laden</h2>
+            <p id="errorMessage" class="text-sm text-slate-600 dark:text-slate-300 mb-4">
+                Controleer je internetverbinding en probeer het opnieuw.
+            </p>
+            <button id="retryLoadBtn" type="button" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition">
+                Opnieuw proberen
+            </button>
+        </div>
+
+        <!-- Lege zoekresultaten melding -->
+        <div id="emptyState" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center my-6">
+            <div class="text-4xl mb-3">🔍</div>
+            <h3 class="text-lg font-bold mb-1">Geen Pokémon gevonden</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">
+                Er zijn geen Pokémon die overeenkomen met je huidige zoekopdracht of filters.
+            </p>
+            <button id="resetFiltersBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-sm font-semibold transition">
+                Filters wissen
+            </button>
+        </div>
+
+        <!-- Pokémon Kaarten Raster (Grid) -->
+        <section id="pokemonGrid"
+            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
+        </section>
+
+    </main>
+
+    <!-- Toast Notificatie -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2.5 text-sm font-medium">
+            <span id="toastIcon">✅</span>
+            <span id="toastMessage">Opgeslagen!</span>
+        </div>
+    </div>
+
+    <!-- Modal: Backup, Exporteren, Importeren & Resetten -->
+    <div id="manageModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+                <h2 class="text-lg font-bold">Verzameling Beheren &amp; Backup</h2>
+                <button id="closeManageModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Generatie Statistieken Overzicht -->
+            <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Voortgang per Generatie</h3>
+                <div id="genStatsList" class="grid grid-cols-3 gap-2 text-xs">
+                </div>
+            </div>
+
+            <!-- Exporteren & Importeren -->
+            <div class="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Backup (JSON)</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button id="exportJsonBtn" type="button" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Exporteer Backup
+                    </button>
+
+                    <label class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-sm font-semibold transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                        Importeer Backup
+                        <input type="file" id="importJsonInput" accept=".json" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Gevarenzone: Resetten -->
+            <div class="pt-3 border-t border-slate-200 dark:border-slate-800">
+                <div id="resetInitialBlock" class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-red-600 dark:text-red-400">Verzameling resetten</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Zet alle 1025 Pokémon terug op 'nog niet gepackt'.</p>
+                    </div>
+                    <button id="showResetConfirmBtn" type="button" class="px-3.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 text-xs font-bold border border-red-500/30 transition">
+                        Resetten
+                    </button>
+                </div>
+
+                <div id="resetConfirmBlock" class="hidden bg-red-500/10 border border-red-500/30 rounded-xl p-3.5 space-y-2.5">
+                    <p class="text-xs font-semibold text-red-600 dark:text-red-400">
+                        Weet je zeker dat je al je afgevinkte Pokémon wilt wissen? Dit kan niet ongedaan worden gemaakt.
+                    </p>
+                    <div class="flex items-center gap-2">
+                        <button id="confirmResetBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition">
+                            Ja, alles wissen
+                        </button>
+                        <button id="cancelResetBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-xs font-semibold transition">
+                            Annuleren
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Bulk Afvinken Bevestiging -->
+    <div id="bulkModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <h3 class="text-lg font-bold">Selectie in één keer afvinken?</h3>
+            <p id="bulkModalText" class="text-sm text-slate-600 dark:text-slate-300">
+                Wil je alle zichtbare Pokémon in deze filter markeren als gepackt?
+            </p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button id="cancelBulkBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-sm font-semibold transition">
+                    Annuleren
+                </button>
+                <button id="confirmBulkBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">
+                    Ja, alles afvinken
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Uitgebreide Pokémon Informatie (Pokédex Detailweergave) -->
+    <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-3xl w-full shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+
+            <!-- Bovenste Pokédex Header Balk -->
+            <div class="relative bg-gradient-to-r from-red-600 via-red-500 to-rose-600 text-white px-4 sm:px-6 py-4 flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                    <!-- Vorige Pokémon -->
+                    <button id="prevPokemonBtn" type="button" title="Vorige Pokémon (Pijl links)"
+                        class="p-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition shrink-0">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                        </svg>
+                    </button>
+
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span id="detailDexNumber" class="font-mono text-xs sm:text-sm font-extrabold bg-black/25 px-2 py-0.5 rounded-md">#0001</span>
+                            <span id="detailGenBadge" class="text-xs font-semibold bg-white/20 px-2 py-0.5 rounded-md">Gen I</span>
+                        </div>
+                        <h2 id="detailName" class="text-lg sm:text-2xl font-extrabold truncate leading-tight mt-0.5">Bulbasaur</h2>
+                        <p id="detailGenus" class="text-xs text-red-100 truncate">Seed Pokémon</p>
+                    </div>
+
+                    <!-- Volgende Pokémon -->
+                    <button id="nextPokemonBtn" type="button" title="Volgende Pokémon (Pijl rechts)"
+                        class="p-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition shrink-0">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Rechts: Afvink-knop & Sluiten -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="detailPackToggleBtn" type="button"
+                        class="px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-md transition flex items-center gap-1.5 bg-white text-slate-900 hover:bg-slate-100">
+                        <span id="detailPackIcon">✓</span>
+                        <span id="detailPackLabel">Markeer als gepackt</span>
+                    </button>
+
+                    <button id="closeDetailModalBtn" type="button" title="Sluiten (Esc)"
+                        class="p-2 rounded-xl bg-black/20 hover:bg-black/35 text-white transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scrollbare Modal Inhoud -->
+            <div class="p-4 sm:p-6 overflow-y-auto space-y-6 flex-1">
+                <!-- Laadstatus voor details -->
+                <div id="detailLoading" class="py-16 flex flex-col items-center justify-center text-center">
+                    <div class="w-12 h-12 border-4 border-red-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+                    <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">Pokédex gegevens ophalen...</p>
+                </div>
+
+                <!-- Foutmelding voor details -->
+                <div id="detailError" class="hidden py-12 text-center space-y-3">
+                    <p class="text-sm text-red-500 font-semibold">Kon de uitgebreide gegevens van deze Pokémon niet laden.</p>
+                    <button id="detailRetryBtn" type="button" class="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold">
+                        Opnieuw proberen
+                    </button>
+                </div>
+
+                <!-- Daadwerkelijke Pokédex Gegevens -->
+                <div id="detailContent" class="hidden space-y-6">
+                    <!-- Bovenste 2 kolommen: Artwork + Kenmerken/Beschrijving -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                        <!-- Links: Artwork + Shiny Toggle -->
+                        <div class="md:col-span-5 bg-gradient-to-b from-slate-100 to-slate-200/70 dark:from-slate-800/90 dark:to-slate-950/90 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex flex-col items-center relative">
+                            <button id="shinyToggleBtn" type="button"
+                                class="self-end px-2.5 py-1 rounded-lg text-xs font-bold border transition flex items-center gap-1 bg-white/80 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-amber-400">
+                                <span>✨</span>
+                                <span id="shinyToggleText">Normaal</span>
+                            </button>
+
+                            <div class="w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center my-1">
+                                <img id="detailArtwork" src="" alt="" class="w-full h-full object-contain drop-shadow-xl transition-transform duration-300 hover:scale-105">
+                            </div>
+
+                            <!-- Types -->
+                            <div id="detailTypes" class="flex flex-wrap items-center justify-center gap-2 mt-2">
+                            </div>
+                        </div>
+
+                        <!-- Rechts: Beschrijving, Fysieke Kenmerken & Vaardigheden -->
+                        <div class="md:col-span-7 space-y-4">
+                            <!-- Pokédex Omschrijving -->
+                            <div class="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Pokédex Omschrijving</h3>
+                                <p id="detailFlavorText" class="text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+                                    ...
+                                </p>
+                            </div>
+
+                            <!-- 4 Kenmerken tegels -->
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 border border-slate-200/80 dark:border-slate-800 text-center">
+                                    <span class="block text-[11px] font-semibold text-slate-400 uppercase">Lengte</span>
+                                    <span id="detailHeight" class="text-sm font-extrabold mt-0.5 block">0,7 m</span>
+                                </div>
+                                <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 border border-slate-200/80 dark:border-slate-800 text-center">
+                                    <span class="block text-[11px] font-semibold text-slate-400 uppercase">Gewicht</span>
+                                    <span id="detailWeight" class="text-sm font-extrabold mt-0.5 block">6,9 kg</span>
+                                </div>
+                                <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 border border-slate-200/80 dark:border-slate-800 text-center">
+                                    <span class="block text-[11px] font-semibold text-slate-400 uppercase">Basis XP</span>
+                                    <span id="detailBaseXp" class="text-sm font-extrabold mt-0.5 block">64</span>
+                                </div>
+                                <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 border border-slate-200/80 dark:border-slate-800 text-center">
+                                    <span class="block text-[11px] font-semibold text-slate-400 uppercase">Vangkans</span>
+                                    <span id="detailCaptureRate" class="text-sm font-extrabold mt-0.5 block">45</span>
+                                </div>
+                            </div>
+
+                            <!-- Vaardigheden (Abilities) -->
+                            <div>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Vaardigheden (Abilities)</h3>
+                                <div id="detailAbilities" class="flex flex-wrap gap-2">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Basis Statistieken (Base Stats) -->
+                    <div class="bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Basis Statistieken (Base Stats)</h3>
+                            <span id="detailBstTotal" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700">
+                                Totaal (BST): 318
+                            </span>
+                        </div>
+                        <div id="detailStatsList" class="space-y-2.5">
+                        </div>
+                    </div>
+
+                    <!-- Evolutieketen -->
+                    <div class="bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Evolutieketen (klik om te bekijken)</h3>
+                        <div id="detailEvolutionChain" class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Pokémon Afvinker — National Pokédex Pack Tracker (#0001 t/m #1025)
+         * Alle data en voortgang worden automatisch lokaal opgeslagen in localStorage.
+         */
+
+        const STORAGE_KEYS = {
+            POKEDEX_CACHE: 'pokedex_species_cache_v1_1025',
+            POKEDEX_DETAILS_CACHE: 'pokedex_details_cache_v1',
+            PACKED_IDS: 'pokedex_packed_ids_v1',
+            SETTINGS: 'pokedex_tracker_settings_v1',
+            FILTERS: 'pokedex_tracker_filters_v1'
+        };
+
+        const POKEAPI_LIST_URL = 'https://pokeapi.co/api/v2/pokemon?limit=1025';
+        const SPRITE_BASE_URL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
+        const ARTWORK_BASE_URL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork';
+
+        const GENERATIONS = [
+            { id: '1', label: 'Gen 1 (Kanto)', roman: 'Gen I', min: 1, max: 151 },
+            { id: '2', label: 'Gen 2 (Johto)', roman: 'Gen II', min: 152, max: 251 },
+            { id: '3', label: 'Gen 3 (Hoenn)', roman: 'Gen III', min: 252, max: 386 },
+            { id: '4', label: 'Gen 4 (Sinnoh)', roman: 'Gen IV', min: 387, max: 493 },
+            { id: '5', label: 'Gen 5 (Unova)', roman: 'Gen V', min: 494, max: 649 },
+            { id: '6', label: 'Gen 6 (Kalos)', roman: 'Gen VI', min: 650, max: 721 },
+            { id: '7', label: 'Gen 7 (Alola)', roman: 'Gen VII', min: 722, max: 809 },
+            { id: '8', label: 'Gen 8 (Galar/Hisui)', roman: 'Gen VIII', min: 810, max: 905 },
+            { id: '9', label: 'Gen 9 (Paldea)', roman: 'Gen IX', min: 906, max: 1025 }
+        ];
+
+        const TYPE_STYLES = {
+            normal:   { label: 'Normal',   bg: 'bg-stone-500 text-white' },
+            fire:     { label: 'Fire',     bg: 'bg-orange-500 text-white' },
+            water:    { label: 'Water',    bg: 'bg-blue-500 text-white' },
+            electric: { label: 'Electric', bg: 'bg-amber-400 text-slate-900' },
+            grass:    { label: 'Grass',    bg: 'bg-emerald-500 text-white' },
+            ice:      { label: 'Ice',      bg: 'bg-cyan-400 text-slate-900' },
+            fighting: { label: 'Fighting', bg: 'bg-red-700 text-white' },
+            poison:   { label: 'Poison',   bg: 'bg-purple-600 text-white' },
+            ground:   { label: 'Ground',   bg: 'bg-amber-700 text-white' },
+            flying:   { label: 'Flying',   bg: 'bg-indigo-400 text-white' },
+            psychic:  { label: 'Psychic',  bg: 'bg-pink-500 text-white' },
+            bug:      { label: 'Bug',      bg: 'bg-lime-600 text-white' },
+            rock:     { label: 'Rock',     bg: 'bg-yellow-700 text-white' },
+            ghost:    { label: 'Ghost',    bg: 'bg-violet-700 text-white' },
+            dragon:   { label: 'Dragon',   bg: 'bg-indigo-600 text-white' },
+            dark:     { label: 'Dark',     bg: 'bg-neutral-800 text-white' },
+            steel:    { label: 'Steel',    bg: 'bg-slate-500 text-white' },
+            fairy:    { label: 'Fairy',    bg: 'bg-rose-400 text-slate-900' }
+        };
+
+        const STAT_LABELS = {
+            'hp': 'HP',
+            'attack': 'Attack',
+            'defense': 'Defense',
+            'special-attack': 'Sp. Atk',
+            'special-defense': 'Sp. Def',
+            'speed': 'Speed'
+        };
+
+        const FALLBACK_POKEBALL_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='%23e2e8f0' stroke='%2394a3b8' stroke-width='4'/%3E%3Cpath d='M 6 50 A 44 44 0 0 1 94 50 Z' fill='%23ef4444'/%3E%3Crect x='6' y='46' width='88' height='8' fill='%23334155'/%3E%3Ccircle cx='50' cy='50' r='14' fill='%23334155'/%3E%3Ccircle cx='50' cy='50' r='8' fill='%23ffffff'/%3E%3C/svg%3E";
+
+        // Applicatie State
+        let allPokemon = [];
+        let packedSet = new Set();
+        let detailsCache = {};
+        let settings = {
+            grayscaleUnpacked: true,
+            darkMode: true
+        };
+        let currentFilters = {
+            search: '',
+            generation: 'all',
+            status: 'all',
+            sort: 'id-asc'
+        };
+        let activeDetailId = null;
+        let isShinyDetail = false;
+        let pendingBulkIds = [];
+
+        // DOM Elementen
+        const els = {
+            searchInput: document.getElementById('searchInput'),
+            clearSearchBtn: document.getElementById('clearSearchBtn'),
+            generationSelect: document.getElementById('generationSelect'),
+            sortSelect: document.getElementById('sortSelect'),
+            statusBtns: document.querySelectorAll('.status-filter-btn'),
+            pokemonGrid: document.getElementById('pokemonGrid'),
+            loadingState: document.getElementById('loadingState'),
+            errorState: document.getElementById('errorState'),
+            errorMessage: document.getElementById('errorMessage'),
+            emptyState: document.getElementById('emptyState'),
+            overallProgressText: document.getElementById('overallProgressText'),
+            overallProgressBar: document.getElementById('overallProgressBar'),
+            genProgressText: document.getElementById('genProgressText'),
+            autoSaveBadge: document.getElementById('autoSaveBadge'),
+            autoSaveText: document.getElementById('autoSaveText'),
+            countAll: document.getElementById('countAll'),
+            countPacked: document.getElementById('countPacked'),
+            countUnpacked: document.getElementById('countUnpacked'),
+            showingCountText: document.getElementById('showingCountText'),
+            toggleGrayscaleBtn: document.getElementById('toggleGrayscaleBtn'),
+            grayscaleLabel: document.getElementById('grayscaleLabel'),
+            themeToggleBtn: document.getElementById('themeToggleBtn'),
+            manageModal: document.getElementById('manageModal'),
+            bulkModal: document.getElementById('bulkModal'),
+            detailModal: document.getElementById('detailModal'),
+            toast: document.getElementById('toast'),
+            toastIcon: document.getElementById('toastIcon'),
+            toastMessage: document.getElementById('toastMessage')
+        };
+
+        /**
+         * Formatteer Pokédex nummer als #0001
+         */
+        function formatDexNumber(id) {
+            return '#' + String(id).padStart(4, '0');
+        }
+
+        /**
+         * Maak nette leesbare naam van API slug (bijv. 'mr-mime' -> 'Mr. Mime')
+         */
+        function formatPokemonName(slug) {
+            const specialNames = {
+                'nidoran-f': 'Nidoran♀',
+                'nidoran-m': 'Nidoran♂',
+                'mr-mime': 'Mr. Mime',
+                'mr-rime': 'Mr. Rime',
+                'mime-jr': 'Mime Jr.',
+                'type-null': 'Type: Null',
+                'jangmo-o': 'Jangmo-o',
+                'hakamo-o': 'Hakamo-o',
+                'kommo-o': 'Kommo-o',
+                'tapu-koko': 'Tapu Koko',
+                'tapu-lele': 'Tapu Lele',
+                'tapu-bulu': 'Tapu Bulu',
+                'tapu-fini': 'Tapu Fini',
+                'ho-oh': 'Ho-Oh',
+                'porygon-z': 'Porygon-Z',
+                'farfetchd': "Farfetch'd",
+                'sirfetchd': "Sirfetch'd",
+                'flabebe': 'Flabébé',
+                'chi-yu': 'Chi-Yu',
+                'chien-pao': 'Chien-Pao',
+                'ting-lu': 'Ting-Lu',
+                'wo-chien': 'Wo-Chien',
+                'great-tusk': 'Great Tusk',
+                'scream-tail': 'Scream Tail',
+                'brute-bonnet': 'Brute Bonnet',
+                'flutter-mane': 'Flutter Mane',
+                'slither-wing': 'Slither Wing',
+                'sandy-shocks': 'Sandy Shocks',
+                'iron-treads': 'Iron Treads',
+                'iron-bundle': 'Iron Bundle',
+                'iron-hands': 'Iron Hands',
+                'iron-jugulis': 'Iron Jugulis',
+                'iron-moth': 'Iron Moth',
+                'iron-thorns': 'Iron Thorns',
+                'roaring-moon': 'Roaring Moon',
+                'iron-valiant': 'Iron Valiant',
+                'walking-wake': 'Walking Wake',
+                'iron-leaves': 'Iron Leaves',
+                'gouging-fire': 'Gouging Fire',
+                'raging-bolt': 'Raging Bolt',
+                'iron-boulder': 'Iron Boulder',
+                'iron-crown': 'Iron Crown'
+            };
+
+            if (specialNames[slug]) return specialNames[slug];
+
+            return slug
+                .split('-')
+                .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+                .join(' ');
+        }
+
+        /**
+         * Bepaal generatie op basis van Pokédex ID
+         */
+        function getGenerationForId(id) {
+            return GENERATIONS.find(g => id >= g.min && id <= g.max) || GENERATIONS[0];
+        }
+
+        /**
+         * Toon tijdelijke toast melding
+         */
+        let toastTimer = null;
+        function showToast(message, icon = '✅') {
+            els.toastIcon.textContent = icon;
+            els.toastMessage.textContent = message;
+            els.toast.classList.remove('translate-y-20', 'opacity-0');
+            els.toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                els.toast.classList.remove('translate-y-0', 'opacity-100');
+                els.toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2400);
+        }
+
+        /**
+         * Geef directe visuele bevestiging dat wijzigingen automatisch zijn opgeslagen
+         */
+        let autoSaveAnimTimer = null;
+        function triggerAutoSaveIndicator(success = true) {
+            if (!els.autoSaveBadge || !els.autoSaveText) return;
+
+            if (!success) {
+                els.autoSaveText.textContent = 'Opslaan beperkt door browser';
+                els.autoSaveBadge.classList.remove('bg-emerald-500/10', 'text-emerald-700', 'dark:text-emerald-300', 'border-emerald-500/20');
+                els.autoSaveBadge.classList.add('bg-amber-500/15', 'text-amber-700', 'dark:text-amber-300', 'border-amber-500/30');
+                return;
+            }
+
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+            els.autoSaveText.textContent = `Opgeslagen (${timeStr})`;
+            els.autoSaveBadge.classList.add('ring-2', 'ring-emerald-500/40', 'scale-[1.03]');
+
+            clearTimeout(autoSaveAnimTimer);
+            autoSaveAnimTimer = setTimeout(() => {
+                els.autoSaveBadge.classList.remove('ring-2', 'ring-emerald-500/40', 'scale-[1.03]');
+            }, 650);
+        }
+
+        /**
+         * Laad instellingen, filters en gepackte IDs uit localStorage
+         */
+        function loadSavedState() {
+            try {
+                const savedIds = JSON.parse(localStorage.getItem(STORAGE_KEYS.PACKED_IDS) || '[]');
+                if (Array.isArray(savedIds)) {
+                    packedSet = new Set(savedIds.map(Number));
+                }
+            } catch (e) {
+                console.error('Fout bij lezen van gepackte Pokémon:', e);
+                packedSet = new Set();
+            }
+
+            try {
+                const savedDetails = JSON.parse(localStorage.getItem(STORAGE_KEYS.POKEDEX_DETAILS_CACHE) || '{}');
+                if (savedDetails && typeof savedDetails === 'object') {
+                    detailsCache = savedDetails;
+                }
+            } catch (e) {
+                detailsCache = {};
+            }
+
+            try {
+                const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || '{}');
+                if (typeof savedSettings.grayscaleUnpacked === 'boolean') {
+                    settings.grayscaleUnpacked = savedSettings.grayscaleUnpacked;
+                }
+                if (typeof savedSettings.darkMode === 'boolean') {
+                    settings.darkMode = savedSettings.darkMode;
+                }
+            } catch (e) {
+                console.error('Fout bij lezen van instellingen:', e);
+            }
+
+            try {
+                const savedFilters = JSON.parse(localStorage.getItem(STORAGE_KEYS.FILTERS) || '{}');
+                if (typeof savedFilters.search === 'string') {
+                    currentFilters.search = savedFilters.search;
+                }
+                if (savedFilters.generation) {
+                    currentFilters.generation = String(savedFilters.generation);
+                }
+                if (['all', 'packed', 'unpacked'].includes(savedFilters.status)) {
+                    currentFilters.status = savedFilters.status;
+                }
+                if (['id-asc', 'id-desc', 'name-asc', 'name-desc'].includes(savedFilters.sort)) {
+                    currentFilters.sort = savedFilters.sort;
+                }
+            } catch (e) {
+                console.error('Fout bij lezen van filters:', e);
+            }
+
+            applyThemeAndVisualSettings();
+            syncFilterControlsUI();
+        }
+
+        /**
+         * Pas donker/licht thema en silhouet-instelling toe op de UI
+         */
+        function applyThemeAndVisualSettings() {
+            document.documentElement.classList.toggle('dark', settings.darkMode);
+            els.grayscaleLabel.textContent = settings.grayscaleUnpacked ? 'Silhouet: Aan' : 'Silhouet: Uit';
+        }
+
+        /**
+         * Synchroniseer zoek-, generatie- en sorteervelden met de opgeslagen filterstatus
+         */
+        function syncFilterControlsUI() {
+            els.searchInput.value = currentFilters.search;
+            els.clearSearchBtn.classList.toggle('hidden', currentFilters.search.length === 0);
+            els.generationSelect.value = currentFilters.generation;
+            els.sortSelect.value = currentFilters.sort;
+
+            els.statusBtns.forEach(b => {
+                const isActive = b.dataset.status === currentFilters.status;
+                b.classList.toggle('bg-white', isActive);
+                b.classList.toggle('dark:bg-slate-700', isActive);
+                b.classList.toggle('text-slate-900', isActive);
+                b.classList.toggle('dark:text-white', isActive);
+                b.classList.toggle('shadow-sm', isActive);
+                b.classList.toggle('text-slate-600', !isActive);
+                b.classList.toggle('dark:text-slate-300', !isActive);
+            });
+        }
+
+        /**
+         * Sla gepackte IDs automatisch op in localStorage
+         */
+        function savePackedIds() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.PACKED_IDS, JSON.stringify(Array.from(packedSet)));
+                triggerAutoSaveIndicator(true);
+            } catch (e) {
+                triggerAutoSaveIndicator(false);
+                showToast('Waarschuwing: Kon voortgang niet opslaan in browser.', '⚠️');
+            }
+        }
+
+        /**
+         * Sla instellingen automatisch op in localStorage
+         */
+        function saveSettings() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+                triggerAutoSaveIndicator(true);
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        /**
+         * Sla actieve filters automatisch op in localStorage
+         */
+        function saveFilters() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.FILTERS, JSON.stringify(currentFilters));
+                triggerAutoSaveIndicator(true);
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        /**
+         * Haal alle 1025 Pokémon op uit localStorage cache of PokéAPI
+         */
+        async function fetchAllPokemon() {
+            els.loadingState.classList.remove('hidden');
+            els.errorState.classList.add('hidden');
+            els.pokemonGrid.classList.add('hidden');
+
+            try {
+                const cachedRaw = localStorage.getItem(STORAGE_KEYS.POKEDEX_CACHE);
+                if (cachedRaw) {
+                    const parsed = JSON.parse(cachedRaw);
+                    if (Array.isArray(parsed) && parsed.length >= 1025) {
+                        allPokemon = parsed;
+                        onPokemonDataReady();
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.warn('Cache kon niet gelezen worden, opnieuw ophalen van API...');
+            }
+
+            try {
+                const response = await fetch(POKEAPI_LIST_URL);
+                if (!response.ok) {
+                    throw new Error(`HTTP fout ${response.status}`);
+                }
+                const data = await response.json();
+                allPokemon = data.results.map((item, idx) => {
+                    const id = idx + 1;
+                    return {
+                        id,
+                        slug: item.name,
+                        name: formatPokemonName(item.name),
+                        formattedId: formatDexNumber(id),
+                        gen: getGenerationForId(id).id
+                    };
+                });
+
+                try {
+                    localStorage.setItem(STORAGE_KEYS.POKEDEX_CACHE, JSON.stringify(allPokemon));
+                } catch (cacheErr) {
+                    console.warn('Kon Pokédex cache niet opslaan:', cacheErr);
+                }
+
+                onPokemonDataReady();
+            } catch (err) {
+                console.error('Fout bij laden van PokéAPI:', err);
+                els.loadingState.classList.add('hidden');
+                els.errorState.classList.remove('hidden');
+                els.errorMessage.textContent = `Foutmelding: ${err.message}. Controleer je internetverbinding.`;
+            }
+        }
+
+        /**
+         * Wordt aangeroepen zodra de 1025 Pokémon beschikbaar zijn
+         */
+        function onPokemonDataReady() {
+            els.loadingState.classList.add('hidden');
+            els.pokemonGrid.classList.remove('hidden');
+            updateProgressUI();
+            renderPokemonGrid();
+        }
+
+        /**
+         * Filter en sorteer de Pokémon-lijst op basis van zoekopdracht, generatie en status
+         */
+        function getFilteredPokemon() {
+            const rawSearch = currentFilters.search.trim().toLowerCase();
+            const numericQuery = rawSearch.replace(/^#/, '').replace(/^0+/, '');
+            const isNumericSearch = rawSearch.length > 0 && /^#?\d+$/.test(rawSearch);
+
+            let list = allPokemon.filter(p => {
+                // Generatiefilter
+                if (currentFilters.generation !== 'all' && p.gen !== currentFilters.generation) {
+                    return false;
+                }
+
+                // Statusfilter
+                const isPacked = packedSet.has(p.id);
+                if (currentFilters.status === 'packed' && !isPacked) return false;
+                if (currentFilters.status === 'unpacked' && isPacked) return false;
+
+                // Zoekfilter (naam of nummer)
+                if (rawSearch.length > 0) {
+                    if (isNumericSearch) {
+                        const idStr = String(p.id);
+                        const paddedStr = String(p.id).padStart(4, '0');
+                        const cleanInput = rawSearch.replace(/^#/, '');
+                        return idStr.includes(numericQuery || '0') || paddedStr.includes(cleanInput);
+                    } else {
+                        return (
+                            p.name.toLowerCase().includes(rawSearch) ||
+                            p.slug.includes(rawSearch) ||
+                            p.formattedId.toLowerCase().includes(rawSearch)
+                        );
+                    }
+                }
+
+                return true;
+            });
+
+            // Sortering
+            list.sort((a, b) => {
+                switch (currentFilters.sort) {
+                    case 'id-desc':
+                        return b.id - a.id;
+                    case 'name-asc':
+                        return a.name.localeCompare(b.name);
+                    case 'name-desc':
+                        return b.name.localeCompare(a.name);
+                    case 'id-asc':
+                    default:
+                        return a.id - b.id;
+                }
+            });
+
+            return list;
+        }
+
+        /**
+         * Werk voortgangsbalk en tellers bij
+         */
+        function updateProgressUI() {
+            const total = allPokemon.length || 1025;
+            const totalPacked = packedSet.size;
+            const pct = ((totalPacked / total) * 100).toFixed(1);
+
+            els.overallProgressText.textContent = `${totalPacked} / ${total} gepackt — ${pct}%`;
+            els.overallProgressBar.style.width = `${Math.min(100, (totalPacked / total) * 100)}%`;
+
+            // Tellers binnen huidige generatiefilter
+            const genPool = currentFilters.generation === 'all'
+                ? allPokemon
+                : allPokemon.filter(p => p.gen === currentFilters.generation);
+
+            let genPackedCount = 0;
+            for (const p of genPool) {
+                if (packedSet.has(p.id)) genPackedCount++;
+            }
+
+            els.countAll.textContent = genPool.length;
+            els.countPacked.textContent = genPackedCount;
+            els.countUnpacked.textContent = genPool.length - genPackedCount;
+
+            if (currentFilters.generation === 'all') {
+                els.genProgressText.textContent = `Nog ${total - totalPacked} te gaan`;
+            } else {
+                const genObj = GENERATIONS.find(g => g.id === currentFilters.generation);
+                els.genProgressText.textContent = `${genObj ? genObj.label : 'Selectie'}: ${genPackedCount} / ${genPool.length} gepackt`;
+            }
+        }
+
+        /**
+         * Render het raster met Pokémon-kaarten
+         */
+        function renderPokemonGrid() {
+            const filtered = getFilteredPokemon();
+            els.showingCountText.textContent = `Toont ${filtered.length} Pokémon`;
+
+            if (filtered.length === 0) {
+                els.pokemonGrid.innerHTML = '';
+                els.emptyState.classList.remove('hidden');
+                return;
+            }
+
+            els.emptyState.classList.add('hidden');
+
+            const fragment = document.createDocumentFragment();
+
+            for (const p of filtered) {
+                const isPacked = packedSet.has(p.id);
+                const card = document.createElement('article');
+                card.dataset.id = p.id;
+                card.className = [
+                    'packed-card group relative rounded-2xl p-3 border cursor-pointer select-none flex flex-col items-center text-center transition-all duration-200',
+                    isPacked
+                        ? 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-500/70 shadow-sm shadow-emerald-500/10'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-md',
+                    (!isPacked && settings.grayscaleUnpacked) ? 'unpacked-grayscale' : ''
+                ].join(' ');
+
+                card.innerHTML = `
+                    <div class="w-full flex items-center justify-between gap-1 mb-1">
+                        <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                            isPacked
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                        }">
+                            ${p.formattedId}
+                        </span>
+
+                        <button type="button" data-check-btn="${p.id}"
+                            title="${isPacked ? 'Markeer als nog niet gepackt' : 'Vink af als gepackt'}"
+                            aria-label="${p.name} afvinken"
+                            class="w-7 h-7 rounded-full flex items-center justify-center transition-all duration-150 ${
+                                isPacked
+                                    ? 'bg-emerald-500 text-white shadow-sm scale-105 hover:bg-emerald-600'
+                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-400 hover:bg-emerald-500/20 hover:text-emerald-500 border border-slate-200 dark:border-slate-700'
+                            }">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center my-1 relative">
+                        <img src="${SPRITE_BASE_URL}/${p.id}.png"
+                             alt="${p.name}"
+                             loading="lazy"
+                             onerror="this.onerror=null;this.src='${FALLBACK_POKEBALL_SVG}';"
+                             class="pokemon-sprite w-full h-full object-contain group-hover:scale-110 transition-transform duration-200">
+                    </div>
+
+                    <h2 class="text-xs sm:text-sm font-bold truncate w-full mt-1 ${
+                        isPacked ? 'text-emerald-950 dark:text-emerald-100' : 'text-slate-800 dark:text-slate-100'
+                    }">
+                        ${p.name}
+                    </h2>
+
+                    <span class="mt-1.5 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                        isPacked
+                            ? 'bg-emerald-500 text-white'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-300'
+                    }">
+                        ${isPacked ? '✓ Gepackt!' : 'Info / Nog nodig'}
+                    </span>
+                `;
+
+                // Klik op het vinkje: direct afvinken zonder de modal te openen
+                const checkBtn = card.querySelector(`[data-check-btn="${p.id}"]`);
+                checkBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    togglePokemonPacked(p.id, true);
+                });
+
+                // Klik op de kaart zelf: open gedetailleerde Pokédex informatie
+                card.addEventListener('click', () => {
+                    openPokemonDetailModal(p.id);
+                });
+
+                fragment.appendChild(card);
+            }
+
+            els.pokemonGrid.innerHTML = '';
+            els.pokemonGrid.appendChild(fragment);
+        }
+
+        /**
+         * Wissel de 'gepackt' status van één Pokémon
+         */
+        function togglePokemonPacked(id, showFeedback = false) {
+            const pokemon = allPokemon.find(p => p.id === id);
+            if (!pokemon) return;
+
+            let nowPacked = false;
+            if (packedSet.has(id)) {
+                packedSet.delete(id);
+                nowPacked = false;
+            } else {
+                packedSet.add(id);
+                nowPacked = true;
+            }
+
+            savePackedIds();
+            updateProgressUI();
+
+            // Als een statusfilter actief is, her-render de grid zodat de kaart direct in/uit de filter valt
+            if (currentFilters.status !== 'all') {
+                renderPokemonGrid();
+            } else {
+                updateSingleCardUI(id, nowPacked);
+            }
+
+            // Werk ook de knop in de detailmodal bij als deze geopend is voor deze Pokémon
+            if (activeDetailId === id) {
+                updateDetailPackButtonUI(id);
+            }
+
+            if (showFeedback) {
+                showToast(
+                    nowPacked
+                        ? `${pokemon.name} (${pokemon.formattedId}) gemarkeerd als gepackt!`
+                        : `${pokemon.name} (${pokemon.formattedId}) teruggezet naar nog nodig.`,
+                    nowPacked ? '🎉' : '↩️'
+                );
+            }
+        }
+
+        /**
+         * Werk één kaart direct bij in de DOM zonder volledige re-render (voor vloeiende animatie)
+         */
+        function updateSingleCardUI(id, isPacked) {
+            const card = els.pokemonGrid.querySelector(`article[data-id="${id}"]`);
+            if (!card) return;
+
+            card.classList.remove('animate-pop');
+            void card.offsetWidth;
+            card.classList.add('animate-pop');
+
+            // Re-render grid lichtgewicht of vervang deze kaart
+            const p = allPokemon.find(item => item.id === id);
+            if (!p) return;
+
+            card.className = [
+                'packed-card animate-pop group relative rounded-2xl p-3 border cursor-pointer select-none flex flex-col items-center text-center transition-all duration-200',
+                isPacked
+                    ? 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-500/70 shadow-sm shadow-emerald-500/10'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-md',
+                (!isPacked && settings.grayscaleUnpacked) ? 'unpacked-grayscale' : ''
+            ].join(' ');
+
+            const dexBadge = card.querySelector('span.font-mono');
+            if (dexBadge) {
+                dexBadge.className = `font-mono text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                    isPacked
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                }`;
+            }
+
+            const checkBtn = card.querySelector(`[data-check-btn="${id}"]`);
+            if (checkBtn) {
+                checkBtn.title = isPacked ? 'Markeer als nog niet gepackt' : 'Vink af als gepackt';
+                checkBtn.className = `w-7 h-7 rounded-full flex items-center justify-center transition-all duration-150 ${
+                    isPacked
+                        ? 'bg-emerald-500 text-white shadow-sm scale-105 hover:bg-emerald-600'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-400 hover:bg-emerald-500/20 hover:text-emerald-500 border border-slate-200 dark:border-slate-700'
+                }`;
+            }
+
+            const titleEl = card.querySelector('h2');
+            if (titleEl) {
+                titleEl.className = `text-xs sm:text-sm font-bold truncate w-full mt-1 ${
+                    isPacked ? 'text-emerald-950 dark:text-emerald-100' : 'text-slate-800 dark:text-slate-100'
+                }`;
+            }
+
+            const statusBadge = card.querySelector('span.uppercase');
+            if (statusBadge) {
+                statusBadge.className = `mt-1.5 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                    isPacked
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-300'
+                }`;
+                statusBadge.textContent = isPacked ? '✓ Gepackt!' : 'Info / Nog nodig';
+            }
+        }
+
+        /**
+         * Open de uitgebreide Pokédex Informatie Modal voor een specifieke Pokémon
+         */
+        async function openPokemonDetailModal(id) {
+            const pokemon = allPokemon.find(p => p.id === id);
+            if (!pokemon) return;
+
+            activeDetailId = id;
+            isShinyDetail = false;
+
+            const genInfo = getGenerationForId(id);
+            document.getElementById('detailDexNumber').textContent = pokemon.formattedId;
+            document.getElementById('detailGenBadge').textContent = genInfo.roman;
+            document.getElementById('detailName').textContent = pokemon.name;
+            document.getElementById('detailGenus').textContent = 'Pokédex gegevens laden...';
+
+            updateDetailPackButtonUI(id);
+            updateShinyButtonUI();
+
+            document.getElementById('detailLoading').classList.remove('hidden');
+            document.getElementById('detailError').classList.add('hidden');
+            document.getElementById('detailContent').classList.add('hidden');
+
+            els.detailModal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+
+            try {
+                const details = await fetchPokemonDetails(id);
+                if (activeDetailId !== id) return; // Gebruiker is inmiddels doorgeklikt
+                renderPokemonDetailContent(pokemon, details);
+            } catch (err) {
+                console.error('Fout bij ophalen Pokémon details:', err);
+                if (activeDetailId !== id) return;
+                document.getElementById('detailLoading').classList.add('hidden');
+                document.getElementById('detailError').classList.remove('hidden');
+            }
+        }
+
+        function closePokemonDetailModal() {
+            activeDetailId = null;
+            els.detailModal.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        function updateDetailPackButtonUI(id) {
+            const isPacked = packedSet.has(id);
+            const btn = document.getElementById('detailPackToggleBtn');
+            const icon = document.getElementById('detailPackIcon');
+            const label = document.getElementById('detailPackLabel');
+
+            if (isPacked) {
+                btn.className = 'px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-md transition flex items-center gap-1.5 bg-emerald-500 text-white hover:bg-emerald-600';
+                icon.textContent = '✓';
+                label.textContent = 'Gepackt!';
+            } else {
+                btn.className = 'px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-md transition flex items-center gap-1.5 bg-white text-slate-900 hover:bg-slate-100';
+                icon.textContent = '+';
+                label.textContent = 'Markeer als gepackt';
+            }
+        }
+
+        function updateShinyButtonUI() {
+            const btn = document.getElementById('shinyToggleBtn');
+            const txt = document.getElementById('shinyToggleText');
+            if (isShinyDetail) {
+                btn.className = 'self-end px-2.5 py-1 rounded-lg text-xs font-bold border transition flex items-center gap-1 bg-amber-400/20 border-amber-400 text-amber-600 dark:text-amber-300';
+                txt.textContent = 'Shiny ✨';
+            } else {
+                btn.className = 'self-end px-2.5 py-1 rounded-lg text-xs font-bold border transition flex items-center gap-1 bg-white/80 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-amber-400';
+                txt.textContent = 'Normaal';
+            }
+
+            if (activeDetailId) {
+                const img = document.getElementById('detailArtwork');
+                img.src = isShinyDetail
+                    ? `${ARTWORK_BASE_URL}/shiny/${activeDetailId}.png`
+                    : `${ARTWORK_BASE_URL}/${activeDetailId}.png`;
+            }
+        }
+
+        /**
+         * Haal uitgebreide gegevens op van PokéAPI (pokemon + pokemon-species + evolution-chain)
+         */
+        async function fetchPokemonDetails(id) {
+            if (detailsCache[id]) {
+                return detailsCache[id];
+            }
+
+            const [pokeRes, speciesRes] = await Promise.all([
+                fetch(`https://pokeapi.co/api/v2/pokemon/${id}`),
+                fetch(`https://pokeapi.co/api/v2/pokemon-species/${id}`)
+            ]);
+
+            if (!pokeRes.ok || !speciesRes.ok) {
+                throw new Error('Kon API data niet ophalen');
+            }
+
+            const pokeData = await pokeRes.json();
+            const speciesData = await speciesRes.json();
+
+            // Zoek Engelse genus & Pokédex flavor text
+            const genusObj = speciesData.genera.find(g => g.language.name === 'en');
+            const flavorEntries = speciesData.flavor_text_entries.filter(f => f.language.name === 'en');
+            const latestFlavor = flavorEntries.length > 0
+                ? flavorEntries[flavorEntries.length - 1].flavor_text.replace(/[\n\f\r]+/g, ' ')
+                : 'Geen Pokédex-omschrijving beschikbaar voor deze Pokémon.';
+
+            // Evolutieketen ophalen
+            let evolutions = [];
+            if (speciesData.evolution_chain && speciesData.evolution_chain.url) {
+                try {
+                    const evoRes = await fetch(speciesData.evolution_chain.url);
+                    if (evoRes.ok) {
+                        const evoData = await evoRes.json();
+                        evolutions = parseEvolutionChain(evoData.chain);
+                    }
+                } catch (e) {
+                    console.warn('Evolutieketen kon niet geladen worden:', e);
+                }
+            }
+
+            const structured = {
+                id,
+                genus: genusObj ? genusObj.genus : 'Pokémon',
+                flavorText: latestFlavor,
+                heightMeters: (pokeData.height / 10).toFixed(1).replace('.', ','),
+                weightKg: (pokeData.weight / 10).toFixed(1).replace('.', ','),
+                baseExperience: pokeData.base_experience ?? '—',
+                captureRate: speciesData.capture_rate ?? '—',
+                types: pokeData.types.map(t => t.type.name),
+                abilities: pokeData.abilities.map(a => ({
+                    name: formatPokemonName(a.ability.name),
+                    isHidden: a.is_hidden
+                })),
+                stats: pokeData.stats.map(s => ({
+                    key: s.stat.name,
+                    label: STAT_LABELS[s.stat.name] || s.stat.name,
+                    value: s.base_stat
+                })),
+                evolutions
+            };
+
+            detailsCache[id] = structured;
+
+            // Veilig opslaan in localStorage (negeer quota errors als cache groot wordt)
+            try {
+                localStorage.setItem(STORAGE_KEYS.POKEDEX_DETAILS_CACHE, JSON.stringify(detailsCache));
+            } catch (quotaErr) {
+                // In-memory cache blijft gewoon werken
+            }
+
+            return structured;
+        }
+
+        /**
+         * Zet PokéAPI evolution chain boomstructuur om naar een platte lijst van evolutiestadia
+         */
+        function parseEvolutionChain(chainNode) {
+            const stages = [];
+
+            function traverse(node, stageIndex) {
+                if (!node || !node.species) return;
+                const urlParts = node.species.url.split('/').filter(Boolean);
+                const speciesId = Number(urlParts[urlParts.length - 1]);
+
+                if (speciesId >= 1 && speciesId <= 1025) {
+                    stages.push({
+                        id: speciesId,
+                        name: formatPokemonName(node.species.name),
+                        formattedId: formatDexNumber(speciesId),
+                        stage: stageIndex
+                    });
+                }
+
+                if (Array.isArray(node.evolves_to)) {
+                    for (const nextNode of node.evolves_to) {
+                        traverse(nextNode, stageIndex + 1);
+                    }
+                }
+            }
+
+            traverse(chainNode, 0);
+            return stages;
+        }
+
+        /**
+         * Vul de detail-modal met alle opgehaalde gegevens
+         */
+        function renderPokemonDetailContent(pokemon, details) {
+            document.getElementById('detailGenus').textContent = details.genus;
+
+            const artworkImg = document.getElementById('detailArtwork');
+            artworkImg.alt = pokemon.name;
+            artworkImg.onerror = function () {
+                this.onerror = null;
+                this.src = `${SPRITE_BASE_URL}/${pokemon.id}.png`;
+            };
+            artworkImg.src = `${ARTWORK_BASE_URL}/${pokemon.id}.png`;
+
+            // Types
+            const typesEl = document.getElementById('detailTypes');
+            typesEl.innerHTML = details.types.map(typeKey => {
+                const style = TYPE_STYLES[typeKey] || { label: typeKey.toUpperCase(), bg: 'bg-slate-600 text-white' };
+                return `<span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider shadow-sm ${style.bg}">${style.label}</span>`;
+            }).join('');
+
+            // Omschrijving & fysieke kenmerken
+            document.getElementById('detailFlavorText').textContent = details.flavorText;
+            document.getElementById('detailHeight').textContent = `${details.heightMeters} m`;
+            document.getElementById('detailWeight').textContent = `${details.weightKg} kg`;
+            document.getElementById('detailBaseXp').textContent = details.baseExperience;
+            document.getElementById('detailCaptureRate').textContent = details.captureRate;
+
+            // Abilities
+            const abilitiesEl = document.getElementById('detailAbilities');
+            abilitiesEl.innerHTML = details.abilities.map(ab => `
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <span>${ab.name}</span>
+                    ${ab.isHidden ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600 dark:text-amber-300">Hidden</span>' : ''}
+                </span>
+            `).join('');
+
+            // Base Stats
+            const totalBst = details.stats.reduce((sum, s) => sum + s.value, 0);
+            document.getElementById('detailBstTotal').textContent = `Totaal (BST): ${totalBst}`;
+
+            const statsEl = document.getElementById('detailStatsList');
+            statsEl.innerHTML = details.stats.map(stat => {
+                const pct = Math.min(100, Math.round((stat.value / 255) * 100));
+                let barColor = 'bg-emerald-500';
+                if (stat.value < 55) barColor = 'bg-rose-500';
+                else if (stat.value < 85) barColor = 'bg-amber-400';
+                else if (stat.value >= 120) barColor = 'bg-cyan-400';
+
+                return `
+                    <div class="grid grid-cols-12 items-center gap-2 text-xs">
+                        <span class="col-span-3 sm:col-span-2 font-bold text-slate-500 dark:text-slate-400">${stat.label}</span>
+                        <span class="col-span-2 sm:col-span-1 font-mono font-extrabold text-right">${stat.value}</span>
+                        <div class="col-span-7 sm:col-span-9 h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Evolutieketen
+            const evoEl = document.getElementById('detailEvolutionChain');
+            if (!details.evolutions || details.evolutions.length <= 1) {
+                evoEl.innerHTML = `<p class="text-xs text-slate-500 dark:text-slate-400">Deze Pokémon evolueert niet.</p>`;
+            } else {
+                evoEl.innerHTML = details.evolutions.map((evo, index) => {
+                    const isCurrent = evo.id === pokemon.id;
+                    const isEvoPacked = packedSet.has(evo.id);
+                    const arrow = index > 0
+                        ? `<span class="text-slate-400 font-bold text-sm">→</span>`
+                        : '';
+
+                    return `
+                        ${arrow}
+                        <button type="button" data-evo-id="${evo.id}"
+                            class="flex flex-col items-center p-2.5 rounded-2xl border transition min-w-[92px] ${
+                                isCurrent
+                                    ? 'bg-red-500/10 border-red-500 ring-2 ring-red-500/20'
+                                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600'
+                            }">
+                            <div class="relative w-14 h-14 flex items-center justify-center">
+                                <img src="${SPRITE_BASE_URL}/${evo.id}.png" alt="${evo.name}" class="w-full h-full object-contain">
+                                ${isEvoPacked ? '<span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] flex items-center justify-center font-bold">✓</span>' : ''}
+                            </div>
+                            <span class="font-mono text-[10px] text-slate-400">${evo.formattedId}</span>
+                            <span class="text-xs font-bold truncate max-w-[85px]">${evo.name}</span>
+                        </button>
+                    `;
+                }).join('');
+
+                evoEl.querySelectorAll('[data-evo-id]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const targetId = Number(btn.dataset.evoId);
+                        if (targetId && targetId !== activeDetailId) {
+                            openPokemonDetailModal(targetId);
+                        }
+                    });
+                });
+            }
+
+            document.getElementById('detailLoading').classList.add('hidden');
+            document.getElementById('detailContent').classList.remove('hidden');
+        }
+
+        /**
+         * Vul het generatie-overzicht in de Backup / Beheer modal
+         */
+        function renderGenerationStatsModal() {
+            const container = document.getElementById('genStatsList');
+            container.innerHTML = GENERATIONS.map(g => {
+                let count = 0;
+                const total = g.max - g.min + 1;
+                for (let id = g.min; id <= g.max; id++) {
+                    if (packedSet.has(id)) count++;
+                }
+                const pct = Math.round((count / total) * 100);
+                return `
+                    <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800">
+                        <div class="font-bold text-slate-700 dark:text-slate-200 truncate">${g.label}</div>
+                        <div class="text-slate-500 dark:text-slate-400 mt-0.5">${count} / ${total} (${pct}%)</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /**
+         * Koppel alle event listeners
+         */
+        function setupEventListeners() {
+            // Live zoeken op naam & nummer
+            els.searchInput.addEventListener('input', (e) => {
+                currentFilters.search = e.target.value;
+                els.clearSearchBtn.classList.toggle('hidden', currentFilters.search.length === 0);
+                saveFilters();
+                renderPokemonGrid();
+            });
+
+            // Zoekopdracht wissen knop (X)
+            els.clearSearchBtn.addEventListener('click', () => {
+                els.searchInput.value = '';
+                currentFilters.search = '';
+                els.clearSearchBtn.classList.add('hidden');
+                els.searchInput.focus();
+                saveFilters();
+                renderPokemonGrid();
+            });
+
+            // Generatiefilter
+            els.generationSelect.addEventListener('change', (e) => {
+                currentFilters.generation = e.target.value;
+                saveFilters();
+                updateProgressUI();
+                renderPokemonGrid();
+            });
+
+            // Sortering
+            els.sortSelect.addEventListener('change', (e) => {
+                currentFilters.sort = e.target.value;
+                saveFilters();
+                renderPokemonGrid();
+            });
+
+            // Statusfilter knoppen (Alle / Gepackt / Nog nodig)
+            els.statusBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    currentFilters.status = btn.dataset.status;
+                    syncFilterControlsUI();
+                    saveFilters();
+                    renderPokemonGrid();
+                });
+            });
+
+            // Filters wissen vanuit lege zoekresultaten
+            document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+                currentFilters.search = '';
+                currentFilters.generation = 'all';
+                currentFilters.status = 'all';
+                syncFilterControlsUI();
+                saveFilters();
+                updateProgressUI();
+                renderPokemonGrid();
+            });
+
+            // Opnieuw proberen bij API laadfout
+            document.getElementById('retryLoadBtn').addEventListener('click', () => {
+                fetchAllPokemon();
+            });
+
+            // Silhouet (zwart-wit) toggle voor ongepackte Pokémon
+            els.toggleGrayscaleBtn.addEventListener('click', () => {
+                settings.grayscaleUnpacked = !settings.grayscaleUnpacked;
+                applyThemeAndVisualSettings();
+                saveSettings();
+                renderPokemonGrid();
+            });
+
+            // Donker / Licht thema toggle
+            els.themeToggleBtn.addEventListener('click', () => {
+                settings.darkMode = !settings.darkMode;
+                applyThemeAndVisualSettings();
+                saveSettings();
+            });
+
+            // Detail modal: sluiten, vorige, volgende, shiny & afvinken
+            document.getElementById('closeDetailModalBtn').addEventListener('click', closePokemonDetailModal);
+            els.detailModal.addEventListener('click', (e) => {
+                if (e.target === els.detailModal) closePokemonDetailModal();
+            });
+
+            document.getElementById('prevPokemonBtn').addEventListener('click', () => {
+                if (!activeDetailId) return;
+                const prevId = activeDetailId > 1 ? activeDetailId - 1 : 1025;
+                openPokemonDetailModal(prevId);
+            });
+
+            document.getElementById('nextPokemonBtn').addEventListener('click', () => {
+                if (!activeDetailId) return;
+                const nextId = activeDetailId < 1025 ? activeDetailId + 1 : 1;
+                openPokemonDetailModal(nextId);
+            });
+
+            document.getElementById('detailPackToggleBtn').addEventListener('click', () => {
+                if (activeDetailId) {
+                    togglePokemonPacked(activeDetailId, true);
+                }
+            });
+
+            document.getElementById('shinyToggleBtn').addEventListener('click', () => {
+                isShinyDetail = !isShinyDetail;
+                updateShinyButtonUI();
+            });
+
+            document.getElementById('detailRetryBtn').addEventListener('click', () => {
+                if (activeDetailId) {
+                    openPokemonDetailModal(activeDetailId);
+                }
+            });
+
+            // Toetsenbordnavigatie voor detailmodal
+            document.addEventListener('keydown', (e) => {
+                if (!activeDetailId) return;
+                if (e.key === 'Escape') {
+                    closePokemonDetailModal();
+                } else if (e.key === 'ArrowLeft') {
+                    const prevId = activeDetailId > 1 ? activeDetailId - 1 : 1025;
+                    openPokemonDetailModal(prevId);
+                } else if (e.key === 'ArrowRight') {
+                    const nextId = activeDetailId < 1025 ? activeDetailId + 1 : 1;
+                    openPokemonDetailModal(nextId);
+                }
+            });
+
+            // Bulk afvinken van zichtbare Pokémon
+            document.getElementById('checkVisibleBtn').addEventListener('click', () => {
+                const visible = getFilteredPokemon();
+                const unpackedInFilter = visible.filter(p => !packedSet.has(p.id)).map(p => p.id);
+
+                if (unpackedInFilter.length === 0) {
+                    showToast('Alle Pokémon in deze selectie zijn al gepackt!', '✨');
+                    return;
+                }
+
+                pendingBulkIds = unpackedInFilter;
+                document.getElementById('bulkModalText').textContent =
+                    `Wil je alle ${unpackedInFilter.length} nog niet gepackte Pokémon in je huidige selectie in één keer markeren als gepackt?`;
+                els.bulkModal.classList.remove('hidden');
+            });
+
+            document.getElementById('cancelBulkBtn').addEventListener('click', () => {
+                pendingBulkIds = [];
+                els.bulkModal.classList.add('hidden');
+            });
+
+            document.getElementById('confirmBulkBtn').addEventListener('click', () => {
+                for (const id of pendingBulkIds) {
+                    packedSet.add(id);
+                }
+                const count = pendingBulkIds.length;
+                pendingBulkIds = [];
+                els.bulkModal.classList.add('hidden');
+                savePackedIds();
+                updateProgressUI();
+                renderPokemonGrid();
+                showToast(`${count} Pokémon gemarkeerd als gepackt!`, '🎉');
+            });
+
+            // Backup & Beheer Modal
+            document.getElementById('openManageModalBtn').addEventListener('click', () => {
+                renderGenerationStatsModal();
+                document.getElementById('resetConfirmBlock').classList.add('hidden');
+                document.getElementById('resetInitialBlock').classList.remove('hidden');
+                els.manageModal.classList.remove('hidden');
+            });
+
+            document.getElementById('closeManageModalBtn').addEventListener('click', () => {
+                els.manageModal.classList.add('hidden');
+            });
+
+            els.manageModal.addEventListener('click', (e) => {
+                if (e.target === els.manageModal) els.manageModal.classList.add('hidden');
+            });
+
+            // Exporteer JSON backup
+            document.getElementById('exportJsonBtn').addEventListener('click', () => {
+                const backupPayload = {
+                    app: 'Pokemon Afvinker',
+                    exportedAt: new Date().toISOString(),
+                    totalPacked: packedSet.size,
+                    packedIds: Array.from(packedSet).sort((a, b) => a - b)
+                };
+
+                const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                const dateStamp = new Date().toISOString().slice(0, 10);
+                a.href = url;
+                a.download = `pokemon-afvinker-backup-${dateStamp}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Backup geëxporteerd!', '💾');
+            });
+
+            // Importeer JSON backup
+            document.getElementById('importJsonInput').addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const parsed = JSON.parse(event.target.result);
+                        const ids = Array.isArray(parsed) ? parsed : parsed.packedIds;
+                        if (!Array.isArray(ids)) {
+                            throw new Error('Ongeldig backup-bestand');
+                        }
+                        const validIds = ids
+                            .map(Number)
+                            .filter(id => Number.isInteger(id) && id >= 1 && id <= 1025);
+
+                        packedSet = new Set(validIds);
+                        savePackedIds();
+                        updateProgressUI();
+                        renderPokemonGrid();
+                        renderGenerationStatsModal();
+                        showToast(`${packedSet.size} gepackte Pokémon hersteld uit backup!`, '📥');
+                    } catch (err) {
+                        showToast('Kon backup-bestand niet lezen.', '⚠️');
+                    }
+                    e.target.value = '';
+                };
+                reader.readAsText(file);
+            });
+
+            // Resetten (met 2-staps bevestiging)
+            document.getElementById('showResetConfirmBtn').addEventListener('click', () => {
+                document.getElementById('resetInitialBlock').classList.add('hidden');
+                document.getElementById('resetConfirmBlock').classList.remove('hidden');
+            });
+
+            document.getElementById('cancelResetBtn').addEventListener('click', () => {
+                document.getElementById('resetConfirmBlock').classList.add('hidden');
+                document.getElementById('resetInitialBlock').classList.remove('hidden');
+            });
+
+            document.getElementById('confirmResetBtn').addEventListener('click', () => {
+                packedSet.clear();
+                savePackedIds();
+                updateProgressUI();
+                renderPokemonGrid();
+                renderGenerationStatsModal();
+                document.getElementById('resetConfirmBlock').classList.add('hidden');
+                document.getElementById('resetInitialBlock').classList.remove('hidden');
+                showToast('Verzameling is gereset.', '🗑️');
+            });
+
+            // Extra veiligheids-flush bij verlaten of wisselen van tabblad
+            window.addEventListener('beforeunload', () => {
+                savePackedIds();
+                saveSettings();
+                saveFilters();
+            });
+        }
+
+        // Initialisatie bij laden van de pagina
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSavedState();
+            setupEventListeners();
+            fetchAllPokemon();
+        });
+    </script>
+</body>
+</html>
