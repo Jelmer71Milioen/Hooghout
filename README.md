@@ -1,4 +1,5 @@
 # Hooghout
+teamcode: G019
 
 Supel snel en makkelijk je pokemon op je pokemonkaart afvinken.
 
