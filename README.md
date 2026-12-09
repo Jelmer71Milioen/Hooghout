@@ -81,23 +81,13 @@ npm install npm@latest -g
 
 ---
 
-## 💻 Gebruik
+## 💻 De app en eerdere versie
 
-Geef hier voorbeelden van hoe het project gebruikt wordt, inclusief codeblokken of commando's:
+Eerdere versie (de gemini chat): https://gemini.google.com/share/d/1NeMEcmu03S6xfwoCmPSNT4tL_kz_00rR?ts=6b191d20
 
-```bash
-npm start
-```
+De definitieve app: https://script.google.com/a/macros/fiorettileerling.nl/s/AKfycbyG5EARD6fFpCcedaZxX0DSHh3Cnsd_LqvdmmvQJtzcxnsdMjfFZzInV2GoZwgXAaEv_Q/exec
 
-Of een codevoorbeeld:
 
-```javascript
-import { voorbeeldFunctie } from './index.js';
-
-voorbeeldFunctie();
-```
-
----
 
 ## 🗺️ Roadmap
 
