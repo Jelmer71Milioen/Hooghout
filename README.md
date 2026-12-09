@@ -25,8 +25,8 @@ Supel snel en makkelijk je pokemon op je pokemonkaart afvinken.
 
 ## 📖 Over het project
 
-Wij hebben dit 
-Geef hier een uitgebreidere uitleg over het project. Waarom heb je dit gebouwd? Voor wie is het bedoeld? Voeg eventueel een screenshot of GIF toe om het project visueel te maken:
+Wij zijn aan dit project begonnen omdat we zo super snel en makkelijk pokemonkaart verzamelaars hun pokemons op hun pokemon kaarten te kunnen afvinken.
+
 
 ```markdown
 ![App Screenshot](pad/naar/screenshot.png)
@@ -34,9 +34,9 @@ Geef hier een uitgebreidere uitleg over het project. Waarom heb je dit gebouwd? 
 
 ### Belangrijkste functies
 
-- ✅ Functie 1 (bijv. Gebruikersauthenticatie)
-- ✅ Functie 2 (bijv. Data exporteren naar CSV)
-- 🚧 Functie 3 (in ontwikkeling)
+- ✅ Functie 1 (Snel je pokemons afvinken.)
+- ✅ Functie 2 (Ook kun je je shiny en rainbow pokemons afvinekn.)
+- 🚧 Functie 3 (Games op de app kunnen doen.)
 
 ### Gebouwd met
 
