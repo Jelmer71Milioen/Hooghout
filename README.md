@@ -122,13 +122,19 @@ Bijdragen maken de open-source community geweldig. Elke bijdrage wordt **zeer ge
 
 ---
 
-## 📄 Licentie
+## 📄 Isue Links
 
-Gedistribueerd onder de MIT-licentie. Zie `LICENSE` voor meer informatie.
+D) https://github.com/Jelmer71Milioen/Hooghout/issues/2
+
+E) https://github.com/Jelmer71Milioen/Hooghout/issues/7
+
+I) https://github.com/Jelmer71Milioen/Hooghout/issues/8
+
+M) https://github.com/Jelmer71Milioen/Hooghout/issues/9
 
 ---
 
-## 📬 Contact
+## 📬 Contact 
 
 Jelmer Kwisthout – Github gebruikersnaam: Jelmer71Milioen – Email: jelmerkwisthout@fiorettileerling.nl
 
